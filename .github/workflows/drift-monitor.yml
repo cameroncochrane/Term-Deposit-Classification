@@ -143,13 +143,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git add app/models/model_pipeline_2.joblib
+          if git diff --cached --quiet -- app/models/model_pipeline_2.joblib; then
+            echo "Exported model is unchanged; no PR needed."
+            exit 0
+          fi
           # run_attempt keeps the name unique when a failed run is re-run (run_id stays the same,
           # so a bare run_id collides with the branch the first attempt already pushed).
           BRANCH="drift-retrain-${{ github.run_id }}-${{ github.run_attempt }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add app/models/model_pipeline_2.joblib
           git commit -m "Retrain: drift-triggered model update (run ${{ github.run_id }})"
           git push origin "$BRANCH"
           gh pr create --title "Drift-triggered model retrain" \
